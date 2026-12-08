@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitutoyo Live Readings</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #edf2f5; color: #18303a; font: 16px system-ui, sans-serif }
+  main { max-width: 900px; padding: clamp(16px, 5vw, 48px); margin: auto }
+  h1 { font-size: clamp(26px, 5vw, 40px); margin-bottom: 6px }
+  h2 { font-size: 18px }
+  .panel { border-radius: 14px; background: white; padding: 22px; margin-top: 18px }
+  #value { display: block; font-size: clamp(40px, 10vw, 72px); font-variant-numeric: tabular-nums }
+  #status, #captured, #total { color: #485f69 }
+  .fields { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px }
+  label { display: grid; gap: 5px }
+  input { width: 145px; padding: 7px 9px; border: 1px solid #9bb0ba; border-radius: 5px; font: inherit }
+  canvas { width: 100%; height: 230px; display: block }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mitutoyo Live Readings</h1>
+  <div id="status" role="status">Connecting…</div>
+  <section class="panel" aria-label="Latest reading">
+    <strong id="value">—</strong>
+    <time id="captured"></time>
+    <div class="fields">
+      <label>Target <input id="target" type="number" step="any"></label>
+      <label>± Tolerance <input id="tolerance" type="number" min="0" step="any"></label>
+    </div>
+    <p id="deviation">Use the gauge’s displayed units.</p>
+  </section>
+  <section class="panel">
+    <h2>Last 60 readings</h2>
+    <canvas id="chart" aria-label="Trend of recent readings"></canvas>
+    <div id="total"></div>
+  </section>
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const chart = byId('chart');
+  let data = { readings: [], live: false };
+
+  function draw() {
+    const values = data.readings.map((row) => Number(row[1]));
+    const context = chart.getContext('2d');
+    const ratio = window.devicePixelRatio || 1;
+    const width = chart.clientWidth;
+    chart.width = width * ratio;
+    chart.height = 230 * ratio;
+    context.scale(ratio, ratio);
+    if (!values.length) return;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const y = (value) => high === low ? 110 : 200 - 180 * (value - low) / (high - low);
+    context.font = '12px system-ui';
+    context.fillStyle = '#485f69';
+    context.fillText(String(high), 0, y(high) + 4);
+    if (low !== high) context.fillText(String(low), 0, y(low) + 4);
+    context.beginPath();
+    for (let i = 0; i < values.length; i++) {
+      const x = 78 + (width - 88) * i / Math.max(values.length - 1, 1);
+      if (i === 0) context.moveTo(x, y(values[i]));
+      else context.lineTo(x, y(values[i]));
+    }
+    context.strokeStyle = '#007d74';
+    context.lineWidth = 2;
+    context.stroke();
+  }
+
+  function deviation() {
+    const row = data.readings.at(-1);
+    const target = byId('target');
+    const tolerance = byId('tolerance');
+    if (!row || !data.live || target.value === '' || !target.validity.valid) {
+      byId('deviation').textContent = 'Use the gauge’s displayed units.';
+      return;
+    }
+    const precision = Math.min(12, Math.max(
+      (row[1].split('.')[1] || '').length,
+      (target.value.split('.')[1] || '').length
+    ));
+    const error = Number((Number(row[1]) - target.valueAsNumber).toFixed(precision));
+    let text = 'Deviation from target ' + (error >= 0 ? '+' : '') + error.toFixed(precision);
+    if (tolerance.value !== '' && tolerance.validity.valid) {
+      text += Math.abs(error) <= tolerance.valueAsNumber ? ' · Within tolerance' : ' · Outside tolerance';
+    }
+    byId('deviation').textContent = text;
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch('/readings', { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error('Readings unavailable');
+      data = await response.json();
+      const last = data.readings.at(-1);
+      byId('status').textContent = data.live ? 'Live · USB-ITN' : 'Waiting for a fresh reading';
+      byId('value').textContent = last ? last[1] : '—';
+      byId('captured').dateTime = last ? last[0] : '';
+      byId('captured').textContent = last ? 'Captured ' + new Date(last[0]).toLocaleString() : '';
+      byId('total').textContent = data.total.toLocaleString() + ' timestamped readings saved';
+      draw();
+    } catch {
+      data.live = false;
+      byId('status').textContent = 'Feed unavailable · retrying';
+    }
+    deviation();
+    setTimeout(refresh, 1000);
+  }
+
+  byId('target').addEventListener('input', deviation);
+  byId('tolerance').addEventListener('input', deviation);
+  window.addEventListener('resize', draw);
+  refresh();
+</script>
+</body>
+</html>

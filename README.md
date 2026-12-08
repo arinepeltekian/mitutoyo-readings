@@ -18,6 +18,10 @@ A Windows desktop dashboard for collecting readings from a Mitutoyo Digimatic ga
 
 The chart shows the most recent 60 saved readings. Closing the terminal has no effect when the dashboard was launched independently. Closing the dashboard stops collection. Reopening it resumes logging to the same database.
 
+## Browser dashboard
+
+While the desktop logger is running, start `py .\Web-dashboard.py` and open [the local browser dashboard](http://127.0.0.1:8765/). The browser view refreshes from the same database and shows the latest reading, capture time, and 60-point trend. Target and tolerance are calculated locally by each browser. The web server listens on loopback and provides read-only access to recent readings.
+
 ## Read from PowerShell
 
 Use the stand-alone reader for diagnostics or to integrate the gauge with another tool. Stop the dashboard first so the COM port is available.
