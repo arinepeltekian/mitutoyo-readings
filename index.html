@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitutoyo Telemetry | Run 1 Replay</title>
+<meta name="description" content="Interactive Mitutoyo gauge telemetry replay with readings, drift, and per-touch statistics.">
+<style>
+:root{color-scheme:light;--ink:#132625;--muted:#536766;--line:#d9e5e1;--accent:#006756;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f1f6f4;color:var(--ink);font:15px system-ui,sans-serif}
+main{width:min(1180px,calc(100% - 36px));margin:38px auto 72px}
+header{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,46px);margin:3px 0;letter-spacing:-.045em} h2{margin:0 0 12px;font-size:21px}
+p{margin:8px 0;color:var(--muted)}small,label{color:var(--muted)}#status{font-weight:650}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,a.download{font:inherit;padding:9px 13px;color:var(--accent);border:1px solid var(--line);background:var(--paper);border-radius:7px;cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #a65a27;outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.card,section{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card strong{display:block;margin-top:5px;font-size:25px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+input{max-width:110px;border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+.archive{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+canvas{width:100%;height:330px;display:block;touch-action:pan-y}
+#point{min-height:24px;font-variant-numeric:tabular-nums}.table{overflow:auto;max-height:540px}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--paper)}
+[hidden]{display:none!important}#scrub{max-width:none;width:min(250px,42vw);vertical-align:middle}legend{font-weight:650}.error{color:#8e3418}
+</style>
+<main>
+<header><div><small id="host-label">Archived measurement run</small><h1>Mitutoyo telemetry</h1></div><div><div id="status" role="status">Recorded run</div><small id="detail"></small></div></header>
+<div class="controls"><label>View <select id="run"><option value="1">Saved Run 1</option><option value="">Replay Run 1</option></select></label><a class="download" id="all-readings" href="#">All readings CSV</a></div>
+<p>Recorded dial readings with elapsed time. Replay at your own pace, inspect individual touches, or download the data.</p>
+<div class="controls" id="playback" hidden>
+<button type="button" id="play">Play</button>
+<button type="button" id="rewind">Restart</button>
+<label>Speed <select id="speed"><option>1</option><option>5</option><option selected>20</option><option>60</option></select> ×</label>
+<label>Replay position <input id="scrub" type="range" min="0" step="0.1" value="0"></label>
+<output id="playhead" for="scrub"></output>
+</div>
+<p id="session"></p><div id="downloads" class="archive" hidden></div>
+<div class="cards" id="cards"></div>
+<nav aria-label="Dashboard views">
+<button type="button" data-view="readings" aria-pressed="true">Readings</button>
+<button type="button" data-view="drift" aria-pressed="false">Drift</button>
+<button type="button" data-view="touches" aria-pressed="false">Touch table</button>
+<button type="button" data-view="summary" aria-pressed="false">Run telemetry</button>
+</nav>
+<section>
+<h2 id="heading">Gauge readings</h2>
+<div class="controls">
+<label>Target <input id="target" type="number" step="any"></label>
+<label>Tolerance (+/-) <input id="tolerance" type="number" min="0" step="any"></label>
+</div>
+<div id="graph">
+<div class="controls" id="series"></div>
+<canvas id="plot" tabindex="0" aria-label="Reading chart. Use the mouse wheel to zoom or the arrow keys to inspect points."></canvas>
+<div class="controls"><button type="button" id="reset">Reset zoom</button><span id="point"></span></div>
+</div>
+<div class="table" id="data-table" hidden></div>
+<p id="method"></p>
+</section>
+</main>
+<script src="./run-1.js"></script>
+<script src="./demo.js"></script>
+</html>
